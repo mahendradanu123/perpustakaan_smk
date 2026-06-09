@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Perpustakaan Digital SMK</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <div class="container navbar">
+            <div class="logo">
+                <h2>Perpus<span>SMK</span></h2>
+            </div>
+            <button class="btn-add" onclick="openModal()">+ Tambah Buku Baru</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="main-header">
+            <h3>Daftar Manajemen Koleksi Buku</h3>
+            <p>Kelola data buku perpustakaan (Tambah, Lihat, Edit, dan Hapus) secara langsung.</p>
+        </div>
+
+        <div class="book-grid" id="bookGrid">
+            </div>
+    </main>
+
+    <div class="modal-overlay" id="bookModal">
+        <div class="modal-box">
+            <h3 id="modalTitle">Tambah Buku Baru</h3>
+            <form id="bookForm" onsubmit="saveBook(event)">
+                <input type="hidden" id="bookId">
+                
+                <div class="form-group">
+                    <label for="bookTitle">Judul Buku</label>
+                    <input type="text" id="bookTitle" required placeholder="Contoh: Pemrograman Dasar">
+                </div>
+                
+                <div class="form-group">
+                    <label for="bookAuthor">Nama Penulis</label>
+                    <input type="text" id="bookAuthor" required placeholder="Contoh: Andi Wijaya">
+                </div>
+                
+                <div class="form-group">
+                    <label for="bookCategory">Kategori / Jurusan</label>
+                    <select id="bookCategory" required>
+                        <option value="TKJ">Teknik Komputer Jaringan (TKJ)</option>
+                        <option value="AKL">Akuntansi (AKL)</option>
+                        <option value="TKR">Teknik Kendaraan Ringan (TKR)</option>
+                        <option value="UMUM">Mata Pelajaran Umum</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="bookStatus">Status Buku</label>
+                    <select id="bookStatus" required>
+                        <option value="Tersedia">Tersedia</option>
+                        <option value="Dipinjam">Dipinjam</option>
+                    </select>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeModal()">Batal</button>
+                    <button type="submit" class="btn-save">Simpan Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 Perpustakaan SMK Digital. All Rights Reserved.</p>
+            <p class="developer">Developed by: <strong>Bettanuary Danu MP</strong></p>
+        </div>
+    </footer>
+
+    <script>
+        // Data default jika penyimpanan lokal masih kosong
+        const defaultBooks = [
+            { id: 1, title: "Jaringan Komputer Kelas XI", author: "Ahmad Subarjo", category: "TKJ", status: "Tersedia" },
+            { id: 2, title: "Akuntansi Dasar & Keuangan", author: "Sri Wahyuni", category: "AKL", status: "Tersedia" },
+            { id: 3, title: "Pemeliharaan Mesin Kendaraan", author: "Bambang S.", category: "TKR", status: "Dipinjam" }
+        ];
+
+        // Mengambil data dari LocalStorage browser
+        let books = JSON.parse(localStorage.getItem('books')) || defaultBooks;
+
+        // Fungsi menampilkan data ke dalam Grid HTML
+        function renderBooks() {
+            const bookGrid = document.getElementById('bookGrid');
+            if (!bookGrid) return;
+            bookGrid.innerHTML = '';
+
+            if (books.length === 0) {
+                bookGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #7f8c8d; padding: 40px 0;">Tidak ada koleksi buku. Silahkan tambah baru!</p>`;
+                return;
+            }
+
+            books.forEach(book => {
+                const card = document.createElement('div');
+                card.className = 'book-card';
+                card.innerHTML = `
+                    <div class="book-cover-tag tag-${book.category}">${book.category}</div>
+                    <div class="book-body">
+                        <div>
+                            <h4>${book.title}</h4>
+                            <p class="author">Oleh: ${book.author}</p>
+                            <span class="status-badge ${book.status}">${book.status}</span>
+                        </div>
+                        <div class="book-actions">
+                            <button class="btn-edit" onclick="editBook(${book.id})">Edit</button>
+                            <button class="btn-delete" onclick="deleteBook(${book.id})">Hapus</button>
+                        </div>
+                    </div>
+                `;
+                bookGrid.appendChild(card);
+            });
+
+            // Simpan setiap perubahan data ke LocalStorage otomatis
+            localStorage.setItem('books', JSON.stringify(books));
+        }
+
+        // Fungsi membuka pop-up form tambah buku
+        function openModal() {
+            document.getElementById('bookModal').classList.add('active');
+        }
+
+        // Fungsi menutup pop-up form dan mereset isinya
+        function closeModal() {
+            document.getElementById('bookModal').classList.remove('active');
+            document.getElementById('bookForm').reset();
+            document.getElementById('bookId').value = '';
+            document.getElementById('modalTitle').innerText = "Tambah Buku Baru";
+        }
+
+        // Fungsi untuk Menyimpan Data (Bisa untuk Tambah Baru atau Update Data Lama)
+        function saveBook(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('bookId').value;
+            const title = document.getElementById('bookTitle').value;
+            const author = document.getElementById('bookAuthor').value;
+            const category = document.getElementById('bookCategory').value;
+            const status = document.getElementById('bookStatus').value;
+
+            if (id) {
+                // Mode Update/Edit Data
+                const index = books.findIndex(b => b.id == id);
+                if (index !== -1) {
+                    books[index] = { id: parseInt(id), title, author, category, status };
+                }
+            } else {
+                // Mode Tambah Buku Baru
+                const newBook = {
+                    id: Date.now(), // Generate ID unik menggunakan waktu milidetik
+                    title,
+                    author,
+                    category,
+                    status
+                };
+                books.push(newBook);
+            }
+
+            renderBooks();
+            closeModal();
+        }
+
+        // Fungsi memicu Edit Data (Mengisi form pop-up dengan data lama)
+        function editBook(id) {
+            const book = books.find(b => b.id === id);
+            if (book) {
+                document.getElementById('bookId').value = book.id;
+                document.getElementById('bookTitle').value = book.title;
+                document.getElementById('bookAuthor').value = book.author;
+                document.getElementById('bookCategory').value = book.category;
+                document.getElementById('bookStatus').value = book.status;
+                
+                document.getElementById('modalTitle').innerText = "Edit Data Buku";
+                openModal();
+            }
+        }
+
+        // Fungsi menghapus buku
+        function deleteBook(id) {
+            if (confirm("Apakah Anda yakin ingin menghapus buku ini?")) {
+                books = books.filter(b => b.id !== id);
+                renderBooks();
+            }
+        }
+
+        // Otomatis jalankan fungsi render saat web pertama kali dibuka
+        window.onload = function() {
+            renderBooks();
+        };
+    </script>
+</body>
+</html>
